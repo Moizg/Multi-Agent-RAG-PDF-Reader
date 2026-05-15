@@ -1,0 +1,26 @@
+services:
+  # Container 1: The Local LLM Server
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama  # This saves your downloaded models so they persist
+
+  # Container 2: Your RAG Engine (FastAPI)
+  api:
+    build: . # Tells Compose to look at the Dockerfile in this directory
+    ports:
+      - "8000:8000"
+    volumes:
+      # This maps your local DB folder directly into the container!
+      # This ensures you don't lose the Hodder Education PDF chunks you already processed.
+      - ./local_chroma_db:/app/local_chroma_db 
+    environment:
+      # We tell LangChain to talk to the "ollama" container, not localhost
+      - OLLAMA_BASE_URL=http://ollama:11434
+    depends_on:
+      - ollama
+
+volumes:
+  ollama_data:
